@@ -1,0 +1,164 @@
+<section class="page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/leads">Leads</a>
+    <span aria-hidden="true">›</span>
+    <a [routerLink]="['/leads', leadId]">{{ lead?.name || 'Lead' }}</a>
+    <span aria-hidden="true">›</span>
+    <span>Analysis</span>
+  </nav>
+  <header class="list-head">
+    <div>
+      <h1>{{ lead?.name || 'Lead analysis' }}</h1>
+      <p class="company-line" *ngIf="lead?.company">{{ lead?.company }}</p>
+    </div>
+  </header>
+  <p class="meta">
+    <span *ngIf="generatedAt">Analysis generated {{ stamp(generatedAt) }}.</span>
+    <span>ICP rules {{ ruleVersion }}.</span>
+  </p>
+  <p class="note">Snapshot, fit, and activity are calculated in the app. The summary, risks, and next step use only this lead’s PlayClay fields and cite each source. Claude on Amazon Bedrock is not connected in this build, so those three sections are written by grounding rules ({{ modelId }}, {{ promptVersion }}).</p>
+
+  <section class="panel" aria-labelledby="snapshot-heading">
+    <header class="section-head"><h2 id="snapshot-heading">Snapshot</h2><span class="tag">Code</span></header>
+    <p class="status-line" *ngIf="leadState === 'loading'">Loading snapshot…</p>
+    <p class="form-error" role="alert" *ngIf="leadState === 'error'">No data available</p>
+    <div class="snapshot" *ngIf="snapshot as shot">
+      <dl>
+        <div><dt>Status</dt><dd>{{ shot.status }}</dd></div>
+        <div><dt>Source</dt><dd>{{ shot.source }}</dd></div>
+        <div><dt>Owner</dt><dd>{{ shot.owner }}</dd></div>
+        <div><dt>Lead age</dt><dd>{{ shot.leadAgeDays == null ? 'Not available' : shot.leadAgeDays + ' days' }}</dd></div>
+        <div><dt>Data completeness</dt><dd>{{ shot.completenessPercent }}%</dd></div>
+      </dl>
+      <p *ngIf="shot.missingFields.length">Missing fields: {{ shot.missingFields.join(', ') }}</p>
+      <p *ngIf="shot.missingFields.length === 0">No missing fields.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="fit-heading">
+    <header class="section-head"><h2 id="fit-heading">Fit</h2><span class="tag">Code · {{ ruleVersion }}</span></header>
+    <p class="status-line" *ngIf="leadState === 'loading'">Loading fit…</p>
+    <p class="form-error" role="alert" *ngIf="leadState === 'error'">No data available</p>
+    <table *ngIf="fit as result">
+      <caption class="sr-only">ICP match by field</caption>
+      <thead>
+        <tr><th scope="col">Criterion</th><th scope="col">Result</th><th scope="col">Detail</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let criterion of result.criteria">
+          <th scope="row">{{ criterion.label }}</th>
+          <td><span class="pill" [attr.data-result]="criterion.result">{{ criterion.result }}</span></td>
+          <td>{{ criterion.detail }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" aria-labelledby="activity-heading">
+    <header class="section-head"><h2 id="activity-heading">Activity</h2><span class="tag">Code</span></header>
+    <p class="status-line" *ngIf="activityState === 'loading'">Loading activity…</p>
+    <p class="form-error" role="alert" *ngIf="activityState === 'error'">Activities could not be loaded.</p>
+    <p *ngIf="activityState === 'ready' && activities.length === 0">No activity yet</p>
+    <ng-container *ngIf="activityState === 'ready' && activities.length">
+      <ng-container *ngIf="trend as trendResult">
+      <div class="trend" aria-label="Activity trend">
+        <article><h3>30 days</h3><p>{{ trendResult.d30 }}</p></article>
+        <article><h3>60 days</h3><p>{{ trendResult.d60 }}</p></article>
+        <article><h3>90 days</h3><p>{{ trendResult.d90 }}</p></article>
+      </div>
+      <table>
+        <caption class="sr-only">Activity counts by channel</caption>
+        <thead>
+          <tr><th scope="col">Channel</th><th scope="col">30 days</th><th scope="col">60 days</th><th scope="col">90 days</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of trendResult.byChannel">
+            <th scope="row">{{ row.channel }}</th>
+            <td>{{ row.d30 }}</td>
+            <td>{{ row.d60 }}</td>
+            <td>{{ row.d90 }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <section *ngFor="let group of groups" class="channel-group">
+        <h3>{{ group.channel }}</h3>
+        <ol class="timeline">
+          <li *ngFor="let activity of group.items">
+            <h4>{{ activity.title }}</h4>
+            <p>{{ activity.detail }}</p>
+            <p class="when">{{ formatWhen(activity.occurredAt) }}</p>
+          </li>
+        </ol>
+      </section>
+      </ng-container>
+    </ng-container>
+  </section>
+
+  <section class="panel" aria-labelledby="summary-heading">
+    <header class="section-head"><h2 id="summary-heading">AI summary</h2><span class="tag">Grounded</span></header>
+    <p class="status-line" *ngIf="leadState === 'loading'">Loading summary…</p>
+    <p class="form-error" role="alert" *ngIf="leadState === 'error'">No data available</p>
+    <ng-container *ngIf="narrative as story">
+      <p *ngIf="story.summaryUnavailable && leadState === 'ready'">There isn’t enough lead data to write a summary.</p>
+      <article *ngFor="let statement of story.summary; let si = index" class="statement">
+        <p>
+          {{ statement.text }}
+          <a *ngFor="let source of statement.sources; let sci = index" class="source" [href]="'#summary-' + si + '-' + sci">{{ source.label }}</a>
+        </p>
+      </article>
+      <ul class="sources" *ngIf="story.summary.length">
+        <li *ngFor="let statement of story.summary; let si = index">
+          <span *ngFor="let source of statement.sources; let sci = index" [id]="'summary-' + si + '-' + sci">{{ source.label }}: {{ source.value }}</span>
+        </li>
+      </ul>
+    </ng-container>
+  </section>
+
+  <section class="panel" aria-labelledby="risks-heading">
+    <header class="section-head"><h2 id="risks-heading">Risks and gaps</h2><span class="tag">Grounded</span></header>
+    <p class="status-line" *ngIf="leadState === 'loading' || (leadState === 'ready' && activityState === 'loading' && !narrative?.risks?.length)">Loading risks…</p>
+    <p class="form-error" role="alert" *ngIf="leadState === 'error'">No data available</p>
+    <ng-container *ngIf="narrative as story">
+      <p *ngIf="story.activityNote">{{ story.activityNote }}</p>
+      <p *ngIf="story.risksClear">No risks or gaps were found.</p>
+      <article *ngFor="let risk of story.risks; let ri = index" class="statement">
+        <p>
+          {{ risk.text }}
+          <a *ngFor="let source of risk.sources; let rci = index" class="source" [href]="'#risk-' + ri + '-' + rci">{{ source.label }}</a>
+        </p>
+      </article>
+      <ul class="sources" *ngIf="story.risks.length">
+        <li *ngFor="let risk of story.risks; let ri = index">
+          <span *ngFor="let source of risk.sources; let rci = index" [id]="'risk-' + ri + '-' + rci">{{ source.label }}: {{ source.value }}</span>
+        </li>
+      </ul>
+    </ng-container>
+  </section>
+
+  <section class="panel" aria-labelledby="nba-heading">
+    <header class="section-head"><h2 id="nba-heading">Next best action</h2><span class="tag">Grounded</span></header>
+    <p class="status-line" *ngIf="leadState === 'loading'">Loading next best action…</p>
+    <p class="form-error" role="alert" *ngIf="leadState === 'error'">No data available</p>
+    <ng-container *ngIf="narrative as story">
+      <p class="status-line" *ngIf="leadState === 'ready' && !story.nextAction && activityState === 'loading'">Loading next best action…</p>
+      <p *ngIf="leadState === 'ready' && !story.nextAction && activityState !== 'loading'">No suggestion available</p>
+      <article *ngIf="story.nextAction as suggestion" class="statement">
+        <h3>{{ suggestion.action }}</h3>
+        <p>
+          {{ suggestion.reason }}
+          <a *ngFor="let source of suggestion.sources; let ni = index" class="source" [href]="'#nba-' + ni">{{ source.label }}</a>
+        </p>
+        <ul class="sources">
+          <li *ngFor="let source of suggestion.sources; let ni = index" [id]="'nba-' + ni">{{ source.label }}: {{ source.value }}</li>
+        </ul>
+        <div class="decision" *ngIf="!decision">
+          <button type="button" (click)="decide('accept')">Accept</button>
+          <button type="button" class="secondary" (click)="decide('dismiss')">Dismiss</button>
+        </div>
+        <p class="decision-state" *ngIf="decision as made">
+          {{ made.action === 'accept' ? 'Accepted' : 'Dismissed' }} by {{ made.decidedBy }} on {{ stamp(made.decidedAt) }}.
+        </p>
+      </article>
+    </ng-container>
+  </section>
+</section>

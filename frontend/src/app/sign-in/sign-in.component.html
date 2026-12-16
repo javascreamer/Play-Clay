@@ -1,0 +1,20 @@
+<section class="signin">
+  <div class="signin-panel">
+    <a class="brand signin-brand" routerLink="/sign-in">
+      <span class="logo" aria-hidden="true"></span>
+      PlayClay
+    </a>
+    <form class="signin-form" [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
+      <h2>Sign in</h2>
+      <p class="session-note" role="status" *ngIf="expired">Your session has expired. Sign in again.</p>
+      <label for="userName">User name</label>
+      <input id="userName" type="text" formControlName="userName" autocomplete="off" spellcheck="false">
+      <p class="field-error" *ngIf="submitted && !form.controls.userName.value?.trim()">Enter your user name.</p>
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password">
+      <p class="field-error" *ngIf="submitted && !form.controls.password.value">Enter your password.</p>
+      <p class="form-error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+      <button type="submit" [disabled]="pending">{{ pending ? 'Signing in…' : 'Sign in' }}</button>
+    </form>
+  </div>
+</section>

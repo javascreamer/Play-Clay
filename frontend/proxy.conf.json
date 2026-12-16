@@ -1,0 +1,18 @@
+{
+  "/baton": {
+    "target": "https://api.devfocal.net",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/baton": "/dev/baton"
+    }
+  },
+  "/playclay-api": {
+    "target": "https://playclayapi.focalcxm.com",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/playclay-api": "/prod/playclay"
+    }
+  }
+}

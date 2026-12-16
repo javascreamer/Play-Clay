@@ -1,0 +1,69 @@
+<section class="page">
+  <header class="list-head">
+    <h1>List of Leads <span class="count-badge" *ngIf="total != null">{{ total | number }}</span></h1>
+  </header>
+
+  <div class="filters">
+    <label class="sr-only" for="lead-name">Name</label>
+    <input id="lead-name" type="search" placeholder="Enter the Name" [value]="nameQuery" (input)="onName($event)">
+    <label class="sr-only" for="lead-company">Company</label>
+    <input id="lead-company" type="search" placeholder="Enter the Company" [value]="companyQuery" (input)="onCompany($event)">
+    <button type="button" class="icon-button" aria-label="Search leads">Search</button>
+  </div>
+
+  <p class="status-line" *ngIf="loading">Loading leads…</p>
+  <p class="form-error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="table-card" *ngIf="!loading && !errorMessage">
+    <p class="empty" *ngIf="filteredLeads.length === 0">No leads found</p>
+    <div class="table-wrap" *ngIf="filteredLeads.length">
+      <table>
+        <caption class="sr-only">Leads in your organisation</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Company</th>
+            <th scope="col">Email</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Enquiry source</th>
+            <th scope="col">Lead status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let lead of filteredLeads">
+            <th scope="row">
+              <button type="button" class="name-link" (click)="open(lead)">{{ lead.name || 'Unnamed lead' }}</button>
+            </th>
+            <td>{{ lead.company || '—' }}</td>
+            <td>{{ lead.email || '—' }}</td>
+            <td>{{ lead.phone || '—' }}</td>
+            <td>{{ lead.source || '—' }}</td>
+            <td>
+              <span class="status-chip" [attr.data-tone]="statusTone(lead.status)">
+                <span class="dot" aria-hidden="true"></span>{{ lead.status || '—' }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="pager" *ngIf="leads.length">
+      <div class="pager-controls">
+        <button type="button" class="page-button" (click)="goTo(0)" [disabled]="page === 0" aria-label="First page">«</button>
+        <button type="button" class="page-button" (click)="goTo(page - 1)" [disabled]="page === 0" aria-label="Previous page">‹</button>
+        <button
+          type="button"
+          class="page-button"
+          *ngFor="let number of visiblePages"
+          [class.current]="number === page"
+          (click)="goTo(number)"
+          [attr.aria-current]="number === page ? 'page' : null">
+          {{ number + 1 }}
+        </button>
+        <button type="button" class="page-button" (click)="goTo(page + 1)" [disabled]="page >= pageCount - 1" aria-label="Next page">›</button>
+        <button type="button" class="page-button" (click)="goTo(pageCount - 1)" [disabled]="page >= pageCount - 1" aria-label="Last page">»</button>
+      </div>
+      <p>{{ page + 1 }} of {{ pageCount }} pages ({{ leads.length }} items)</p>
+    </footer>
+  </div>
+</section>

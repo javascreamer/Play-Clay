@@ -1,0 +1,16 @@
+<div class="shell">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar" *ngIf="auth.session$ | async as session">
+    <a routerLink="/leads" class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      PlayClay
+    </a>
+    <div class="topbar-actions">
+      <span class="hello">Hi {{ greeting(session.userId) }}</span>
+      <button type="button" class="text-button" (click)="signOut()">Sign out</button>
+    </div>
+  </header>
+  <main id="main">
+    <router-outlet></router-outlet>
+  </main>
+</div>

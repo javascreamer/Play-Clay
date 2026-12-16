@@ -1,0 +1,109 @@
+<section class="page">
+  <p class="status-line" *ngIf="leadLoading">Loading lead…</p>
+  <p class="form-error" role="alert" *ngIf="leadError">{{ leadError }}</p>
+
+  <ng-container *ngIf="lead as current">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a routerLink="/leads">Leads</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ current.name || 'Unnamed lead' }}</span>
+    </nav>
+
+    <article class="record-card">
+      <div class="identity">
+        <div class="avatar" aria-hidden="true">{{ initials(current.name || 'Lead') }}</div>
+        <div>
+          <div class="name-row">
+            <h1>{{ current.name || 'Unnamed lead' }}</h1>
+            <span class="status-chip" [attr.data-tone]="statusTone(current.status)">
+              <span class="dot" aria-hidden="true"></span>{{ current.status || 'No status' }}
+            </span>
+          </div>
+          <p class="company-line">{{ current.company || 'No company' }}</p>
+        </div>
+      </div>
+      <div class="record-side">
+        <p class="owner-line" *ngIf="current.owner">
+          <span class="avatar small" aria-hidden="true">{{ initials(current.owner) }}</span>
+          Owner <strong>{{ current.owner }}</strong>
+        </p>
+        <button type="button" (click)="analyse()">Analyse lead</button>
+      </div>
+    </article>
+
+    <div class="stage-bar" aria-label="Status path">
+      <div *ngFor="let stage of stages" [class.current]="currentStage(stage)">{{ stage }}</div>
+    </div>
+    <p class="status-actual" *ngIf="current.status && !matchesKnownStage(current.status)">Current status: {{ current.status }}</p>
+
+    <div class="summary-grid">
+      <article class="summary-tile">
+        <h2>Status</h2>
+        <p>{{ current.status || '—' }}</p>
+        <span>{{ current.source || 'No source set' }}</span>
+      </article>
+      <article class="summary-tile">
+        <h2>Days as lead</h2>
+        <p>{{ daysAsLead(current.createdAt) == null ? '—' : daysAsLead(current.createdAt) }}</p>
+        <span>since {{ formatWhen(current.createdAt) }}</span>
+      </article>
+      <article class="summary-tile">
+        <h2>Owner</h2>
+        <p>{{ current.owner || '—' }}</p>
+        <span>{{ current.owner ? 'Assigned' : 'Not set' }}</span>
+      </article>
+      <article class="summary-tile">
+        <h2>Open activities</h2>
+        <p>{{ activityLoading ? '…' : activities.length }}</p>
+        <span>recorded</span>
+      </article>
+      <article class="summary-tile">
+        <h2>Last activity</h2>
+        <p>{{ activityLoading ? '…' : (activities[0] ? activityWhen(activities[0].occurredAt) : '—') }}</p>
+        <span>{{ activities.length ? activities[0].title : (activityError || 'None yet') }}</span>
+      </article>
+    </div>
+
+    <div class="detail-split">
+      <section class="panel about" aria-labelledby="about-heading">
+        <h2 id="about-heading">About</h2>
+        <dl>
+          <div><dt>Company</dt><dd>{{ current.company || '—' }}</dd></div>
+          <div><dt>Email</dt><dd>{{ current.email || '—' }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ current.phone || '—' }}</dd></div>
+          <div><dt>Source</dt><dd>{{ current.source || '—' }}</dd></div>
+          <div><dt>Created</dt><dd>{{ formatWhen(current.createdAt) }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel" aria-labelledby="timeline-heading">
+        <header class="section-head">
+          <h2 id="timeline-heading">Timeline</h2>
+          <span class="quiet" *ngIf="!activityLoading">Activities {{ activities.length }}</span>
+        </header>
+        <p class="status-line" *ngIf="activityLoading">Loading activities…</p>
+        <p class="form-error" role="alert" *ngIf="activityError">{{ activityError }}</p>
+        <p *ngIf="!activityLoading && !activityError && activities.length === 0">No activity yet</p>
+        <ol class="timeline" *ngIf="activities.length">
+          <li *ngFor="let activity of activities">
+            <p class="channel">{{ activity.channel }}</p>
+            <h3>{{ activity.title }}</h3>
+            <p *ngIf="activity.detail">{{ activity.detail }}</p>
+            <p class="when">{{ formatWhen(activity.occurredAt) }}</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="fields-heading">
+      <h2 id="fields-heading">All fields</h2>
+      <dl class="fields" *ngIf="fields.length; else noFields">
+        <div *ngFor="let field of fields">
+          <dt>{{ field.label }}</dt>
+          <dd>{{ field.value }}</dd>
+        </div>
+      </dl>
+      <ng-template #noFields><p>No data available</p></ng-template>
+    </section>
+  </ng-container>
+</section>
